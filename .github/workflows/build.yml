@@ -1,0 +1,20 @@
+name: Build Akeba
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+      - run: cmake --build build --config Release --target Akeba_VST3 --parallel 3
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent build/Akeba_artefacts/Release/VST3/Akeba.vst3 Akeba-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Akeba-${{ runner.os }}
+          path: ${{ runner.os == 'macOS' && 'Akeba-mac.zip' || 'build/Akeba_artefacts/Release/VST3' }}
+          if-no-files-found: error
